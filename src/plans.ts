@@ -34,7 +34,7 @@ export interface PlannedOrder extends Required<Limit> {
 	notionalUsd: string;
 }
 
-export function positive(value: string, field: string): Big {
+function positive(value: string, field: string): Big {
 	if (
 		typeof value !== "string" ||
 		!/^\d{1,40}(\.\d{1,40})?$/.test(value) ||
@@ -44,7 +44,7 @@ export function positive(value: string, field: string): Big {
 	return new Big(value);
 }
 
-export function integer(
+function integer(
 	n: number,
 	field: string,
 	max = Number.MAX_SAFE_INTEGER,
@@ -187,6 +187,10 @@ export function checkCaps(
 	let total = new Big(0);
 	for (const order of orders) {
 		const value = new Big(order.notionalUsd);
+		if (
+			value.lt(positive(order.price, "price").times(positive(order.qty, "qty")))
+		)
+			throw new InputError("Understated order notional");
 		if (value.gt(budget))
 			throw new InputError("Exceeded per-order notional cap");
 		total = total.plus(value);
