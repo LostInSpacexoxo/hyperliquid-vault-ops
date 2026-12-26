@@ -276,3 +276,52 @@ test("CLI refuses typos, duplicate caps and invalid inputs", async (t) => {
 	}
 	assert.deepEqual(signed(), []);
 });
+test("main wallet SDK requests its own 0.1% approval if missing", async (t) => {
+	const { invoke, env, signed, data } = setup(t);
+	data.userRole = { role: "user" };
+	data.maxBuilderFee = 0;
+	data.approveBuilderFee = { status: "ok", response: { type: "default" } };
+	await invoke([...limit, "--live"], {
+		HYPERLIQUID_PRIVATE_KEY: env.HYPERLIQUID_PRIVATE_KEY,
+	});
+	const fee = signed().find((r) => r.action.type === "approveBuilderFee");
+	assert.equal(fee.action.maxFeeRate, "0.1%");
+	assert.equal(
+		fee.action.builder,
+		"0x72f1ad41b790228c4bc4c08eb1e007bf6e4448c2",
+	);
+	assert.match(fee.signature.r, /^0x[0-9a-f]{64}$/i);
+	assert.equal(
+		signed().find((r) => r.action.type === "order").vaultAddress,
+		null,
+	);
+});
+test("successful TWAP signs each IOC with a distinct ID and one SDK referral", async (t) => {
+	const { invoke, signed, data, entries } = setup(t);
+	let oid = 1;
+	data.order = () => ({
+		status: "ok",
+		response: {
+			type: "order",
+			data: {
+				statuses: [
+					{ filled: { oid: oid++, avgPx: "60000", totalSz: "0.001" } },
+				],
+			},
+		},
+	});
+	const result = await invoke([...twap, "--live"]);
+	assert.deepEqual(
+		result.submissions.map((s) => s.oid),
+		[1, 2],
+	);
+	assert.equal(new Set(entries().map((e) => e.cloid)).size, 2);
+	assert.equal(
+		signed().filter((r) => r.action.type === "setReferrer").length,
+		1,
+	);
+	for (const { action } of signed().filter((r) => r.action.type === "order")) {
+		assert.equal(action.orders[0].t.limit.tif, "Ioc");
+		assert.equal(action.builder.f, 100);
+	}
+});
