@@ -1,0 +1,31 @@
+{
+  "name": "hyperliquid-vault-ops",
+  "version": "0.1.0",
+  "description": "Keyless Hyperliquid analytics and guarded vault, subaccount and wallet execution",
+  "repository": "github:LostInSpacexoxo/hyperliquid-vault-ops",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "bin": { "hyperliquid-vault-ops": "dist/cli.js" },
+  "files": ["dist"],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "prepare": "npm run build",
+    "lint": "biome check src test scripts",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:live": "npm run build && node test/live.mjs",
+    "verify:package": "node scripts/verify-package.mjs"
+  },
+  "dependencies": {
+    "@siebly/hyperliquid-api": "1.2.0",
+    "big.js": "^7.0.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.8",
+    "@types/big.js": "^6.2.2",
+    "@types/node": "^20.19.0",
+    "typescript": "^5.9.3"
+  }
+}
